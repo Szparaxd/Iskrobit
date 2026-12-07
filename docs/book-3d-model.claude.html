@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iskrobit — wersje modelu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rzeczowy rejestr wersji prototypu.
+   IDEA: przekładki w segregatorze projektu — każda wersja to osobna zakładka, a w środku żywy model.
+   PICTURE: model 3D wybranej wersji wypełnia ekran pod paskiem wersji.
+   COLOUR and TYPE: jak w modelu — papier #f3f0e9 / noc #15171c, atrament, iskra #ff5a3c; Fredoka w tytule, Inter w opisach.
+   LAYOUT: tytuł i zakładki wersji w jednym pasku, pod nimi opis i lista zmian, niżej ramka z modelem. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e9,#15171c);--ink:light-dark(#1b1f27,#ece8df);--mute:light-dark(#5d6470,#a3a9b3);--card:light-dark(#fffdf8,#1f232a);--line:light-dark(#ddd6c8,#343a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,32px) max(4vw,16px) 12px}
+h1{font:700 clamp(28px,3.6vw,44px)/1.05 Fredoka,Inter,sans-serif;margin:0 0 14px;text-wrap:balance}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;background:var(--card)}
+.tabs a b{font:600 16px Fredoka,Inter,sans-serif}.tabs a span{font-size:13px;color:var(--mute)}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--card);border-color:var(--ink)}.tabs a[aria-current=page] span{color:inherit;opacity:.8}
+.tabs a:focus-visible{outline:3px solid #ff5a3c;outline-offset:2px}
+.info{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 32px;margin-top:16px}
+.info p{margin:0;max-width:70ch}.info h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.info ul{margin:0;padding-left:18px;font-size:15px}.info li+li{margin-top:2px}
+.rule{font-size:13px;color:var(--mute);margin-top:10px}
+iframe{display:block;width:100%;height:max(640px,calc(100vh - 40px));border:0;border-top:1px solid var(--line)}
+@media(max-width:700px){.info{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Klik! — wersje modelu 3D książki</h1>
+<nav class="tabs" id="tabs" aria-label="Wersje modelu"></nav>
+<div class="info"><div><h2>Ta wersja</h2><p id="desc"></p></div><div><h2>Drobne zmiany w tej wersji</h2><ul id="log"></ul></div></div>
+<p class="rule">Zasada: zmiana układu (np. przeniesienie przycisków) tworzy nową wersję; drobne poprawki trafiają do bieżącej wersji i do jej listy zmian.</p>
+</header>
+<iframe id="frame" title="Model 3D wybranej wersji"></iframe>
+<script>
+(()=>{
+// Rejestr wersji: nowa wersja = nowy plik w book-3d/ i nowy wpis na końcu listy.
+const V=[
+ {id:'v1',file:'book-3d/v1.claude.html',name:'Wersja 1',sub:'panel z boku',date:'2026-12-07',
+  desc:'Panel z przyciskami A, B i diodą przy prawej krawędzi, obok strefy języków. Format 195 × 150 mm, jedna płytka PCB 37 × 140 mm.',
+  log:['Pierwsza wersja: przewracanie kartek, logika 6 funkcji, prześwietlenie, rozłożenie modułu, wymiary.','Poprawki: kontrast znacznika funkcji, kolejność nagłówków, pusta plansza „zamknięta”.']},
+ {id:'v2',file:'book-3d/v2.claude.html',name:'Wersja 2',sub:'przyciski na dole, dioda u góry',date:'2026-12-07',
+  desc:'Przyciski A i B poziomo pod prawą stroną, dioda nad nią; przewody na stronach zaczynają się nad przyciskami i kończą pod diodą. Format 164 × 214 mm, trzy płytki połączone taśmami FFC.',
+  log:['Przebudowa układu: przyciski na dole, dioda u góry, schematy połączone z nimi.','Tabela do kolorowania na każdej lewej stronie (także na wewnętrznej stronie okładki): dziecko koloruje światełko w wierszach, w których świeci.']},
+ {id:'v3',file:'book-3d/v3.claude.html',name:'Wersja 3',sub:'kartki z otworami',date:'2026-12-07',
+  desc:'Kartki w pełnym formacie okładki 164 × 214 mm z otworami Ø 34 mm na przyciski i Ø 18 mm na diodę. Kartki WIRE i NOT nie mają otworu B, więc B jest na tych stronach zakryty. Schodkowe wcięcia przy prawej krawędzi zastępują języki indeksowe. Nakładki przycisków mają 6 mm wysokości.',
+  log:['Pierwsza wersja: kartki z otworami, zakryty B na stronach 1–2, schodkowe wcięcia nad czujnikami.']}];
+const tabs=document.getElementById('tabs'),frame=document.getElementById('frame');
+tabs.innerHTML=V.map(v=>`<a href="#${v.id}" data-id="${v.id}"><b>${v.name}</b><span>${v.sub}</span></a>`).join('');
+function show(){const v=V.find(x=>'#'+x.id===location.hash)||V[V.length-1];
+ tabs.querySelectorAll('a').forEach(a=>{if(a.dataset.id===v.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.getElementById('desc').textContent=v.desc+' ('+v.date+')';
+ const log=document.getElementById('log');log.replaceChildren(...v.log.map(l=>{const li=document.createElement('li');li.textContent=l;return li}));
+ if(!frame.src.endsWith(v.file))frame.src=v.file}
+addEventListener('hashchange',show);show();
+})();
+</script>
+</body>
+</html>

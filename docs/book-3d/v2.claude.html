@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iskrobit — model 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precyzyjna karta produktu — inżynier pokazuje prototyp, bez reklamowych ozdobników.
+   IDEA: stół fotograficzny w studiu: książka leży pod lampą, obok karta techniczna.
+   PICTURE: sam model 3D, duży, interaktywny — przewracane kartki, świecąca LED, prześwietlony moduł.
+   COLOUR and TYPE: ciepły papier #f3f0e9 / noc #15171c, atrament #1b1f27, iskra #ff5a3c; Fredoka jak druk książki, Inter w karcie.
+   LAYOUT: scena po lewej (pełna wysokość), panel sterowania po prawej, niżej tabela części; poniżej 900 px wszystko w kolumnie. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e9,#15171c);--ink:light-dark(#1b1f27,#ece8df);--mute:light-dark(#5d6470,#a3a9b3);--card:light-dark(#fffdf8,#1f232a);--line:light-dark(#ddd6c8,#343a44);--acc:#ff5a3c;--acc2:#0e9f7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font:700 clamp(28px,3.6vw,44px)/1.05 Fredoka,Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 22px/1.2 Fredoka,Inter,sans-serif;margin:0}
+h2.sub{font:600 13px/1.4 Inter,system-ui,sans-serif;margin:18px 0 8px;color:var(--mute)}
+.lead{max-width:70ch;margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:0 max(4vw,16px)}
+#view{position:relative;height:clamp(440px,74vh,860px);border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:500}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 80%,transparent);padding:4px 8px;border-radius:8px}
+.side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;align-self:start}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.seg button{min-width:44px}
+.fnrow{display:flex;align-items:baseline;gap:10px;margin-top:16px}
+.tag{font:600 13px Inter;padding:2px 8px;border-radius:6px;color:#fff;background:#c2381c}
+#fnFx{margin:4px 0 10px;color:var(--mute)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.on td{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600}
+.press{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.press button{width:72px;height:72px;border-radius:50%;font:700 26px Fredoka;color:#fff;border:0;user-select:none;touch-action:none}
+#bA{background:#ff5a3c}#bB{background:#1f8fd6}
+.press button.down{transform:translateY(2px);filter:brightness(.85)}
+.press button:disabled{opacity:.35;cursor:not-allowed}
+.led{width:46px;height:46px;border-radius:50%;background:#5b5446;box-shadow:inset 0 0 0 3px #00000022;transition:background .12s,box-shadow .12s}
+.led.on{background:#ffd25a;box-shadow:0 0 22px 6px #ffc83d99}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.sens{display:flex;gap:8px}
+.sens span{flex:1;text-align:center;font-size:13px;padding:6px 0;border-radius:8px;border:1px solid var(--line)}
+.sens span.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#latchOpt label{display:block;font-size:14px;margin-top:4px}
+#latchOpt input{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.parts table{font-size:15px}
+.parts td,.parts th{text-align:left;vertical-align:top}
+.parts td:nth-child(2){white-space:nowrap}
+.framed header.band{display:none}.framed .wrap{padding-top:16px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:clamp(380px,62vh,600px)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.parts td:nth-child(2){white-space:normal}}
+@media(prefers-reduced-motion:reduce){.led{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>if(window!==top)document.documentElement.classList.add('framed')</script>
+</head>
+<body>
+<header class="band">
+<h1>Klik! Od zera do jedynki — model 3D książki</h1>
+<p class="lead">Wariant T-IR, układ „od przycisków do światła”: przyciski A i B leżą poziomo pod prawą stroną, dioda — nad nią. Schemat na każdej stronie zaczyna się dokładnie nad przyciskami i kończy pod diodą. Języki indeksowe przy prawej krawędzi, pod nimi okienka czujników IR. Przewracaj kartki, naciskaj przyciski i zajrzyj do modułu. Wymiary to założenia projektowe z dokumentacji Claude Code (7.12.2026), nie pomiary. Treść stron jest przykładowa, a nazwa i tytuł — robocze.</p>
+</header>
+<main class="wrap">
+<section>
+<div id="view"><canvas id="c" aria-label="Model 3D książki Iskrobit"></canvas><div id="load">Ładowanie modelu…</div><div class="hint">Przeciągnij — obrót · kółko lub szczypnięcie — zoom · kliknij A lub B na modelu</div></div>
+</section>
+<aside class="side">
+<h2 class="sub" style="margin-top:0">Pozycja książki</h2>
+<div class="seg" id="pos"></div>
+<div class="fnrow"><span class="tag" id="fnName">WIRE</span><h2 id="fnTitle">Zapal światełko</h2></div>
+<p id="fnFx"></p>
+<table><thead><tr><th>A</th><th>B</th><th>światło</th></tr></thead><tbody id="tt"></tbody></table>
+<div class="press"><button id="bA" aria-label="Przycisk A (przytrzymaj)">A</button><span class="led" id="ledUi" role="img" aria-label="Dioda zgaszona"></span><button id="bB" aria-label="Przycisk B (przytrzymaj)">B</button></div>
+<p class="small" id="pressNote">Przytrzymaj A lub B tutaj, na modelu albo klawiszami A i B. Strzałki zmieniają stronę.</p>
+<div id="latchOpt" hidden><h2 class="sub">LATCH przy wciśniętych A i B (spór do decyzji)</h2>
+<label><input type="radio" name="lm" value="keep" checked>zachowaj stan (README, Codex)</label>
+<label><input type="radio" name="lm" value="reset">zgaś — reset dominuje (Claude)</label></div>
+<h2 class="sub">Czujniki pod językami S1–S5</h2>
+<div class="sens" id="sens"></div>
+<p class="small" id="code"></p>
+<h2 class="sub">Widok</h2>
+<div class="seg"><button id="tX" aria-pressed="false">Prześwietlenie</button><button id="tE" aria-pressed="false">Rozłóż moduł</button><button id="tD" aria-pressed="false">Wymiary</button></div>
+<div class="seg" style="margin-top:6px"><button data-cam="persp">Perspektywa</button><button data-cam="top">Z góry</button><button data-cam="panel">Panel</button><button data-cam="bottom">Od spodu</button></div>
+</aside>
+</main>
+<section class="band parts">
+<h2>Elementy modelu</h2>
+<p class="small">Status według rejestru decyzji `decisions.claude.md`. Książka zamknięta: ok. 167 × 214 × 29 mm (z grzbietem).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Element</th><th>Wymiar w modelu</th><th>Materiał i funkcja</th><th>Status</th></tr></thead><tbody id="parts"></tbody></table></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+// ---------- dane projektu (mm); układ książki: x od grzbietu w prawo, y od czytelnika w górę strony ----------
+const T=2,BACK=16,CW=150,TAB=11,TABW=22,COVT=3,HINGE=14.5,S=7;
+const BW=164,Y0=-42,Y1=172;                    // tylna okładka i okładka: 164 × 214 mm
+const BTN={A:[40,-21],B:[110,-21]},CAPD=28,LEDP=[75,162],LEDD=14;
+const slotY=i=>150-8-TABW/2-(i-1)*28;          // środek języka kartki i (1..5)
+const yR=i=>BACK+(5-i)*T;                      // spód kartki i po prawej
+const FN=[
+ {n:'WIRE',t:'Zapal światełko',fx:'światło = A',bg:'#fff0c2',ac:'#e09a00',f:(a,b)=>a,intro:'Cześć! Na każdej stronie przyciski A i B robią coś innego. Naciśnij A i patrz na światełko.'},
+ {n:'NOT',t:'Na odwrót',fx:'światło = NIE A',bg:'#e7e1ff',ac:'#6c4fe0',f:(a,b)=>1-a,intro:'Czasem światło robi na odwrót. Nic nie naciskasz — świeci. Naciśniesz A — gaśnie.'},
+ {n:'AND',t:'Zróbmy to razem',fx:'światło = A i B',bg:'#d8f3ea',ac:'#0e9f7a',f:(a,b)=>a&b,intro:'Teraz potrzeba dwóch rąk. Światło zapali się tylko wtedy, gdy A i B są wciśnięte razem.'},
+ {n:'OR',t:'Jeden wystarczy',fx:'światło = A lub B',bg:'#ffe1d6',ac:'#f0603a',f:(a,b)=>a|b,intro:'Tu wystarczy jeden przycisk: A albo B, a nawet oba naraz.'},
+ {n:'XOR',t:'Dokładnie jeden',fx:'światło = A albo B',bg:'#dcebff',ac:'#2f6fe0',f:(a,b)=>a^b,intro:'Tylko jeden, nie dwa! Światło świeci, gdy wciśnięty jest dokładnie jeden przycisk.'},
+ {n:'LATCH',t:'Zapamiętaj światło',fx:'A zapala, B gasi, światło pamięta',bg:'#f6e2f4',ac:'#c03fa6',f:null,intro:'Światełko potrafi pamiętać. A zapala i światło zostaje. B gasi.'}];
+const PARTS=[
+ ['Okładka przednia','164 × 214 × 3 mm','Kaszerowana tektura, druk CMYK. Po zamknięciu przykrywa przyciski, diodę i języki.','Propozycja D-10, opcja 1 (nowy format)'],
+ ['Kartki 1–5','150 × 150 × 2 mm, narożniki r 5','Tektura kaszerowana, druk dwustronny. Schemat na stronie zaczyna się nad przyciskami i kończy pod diodą.','Założenie'],
+ ['Języki indeksowe','22 × 11 mm, sloty co 28 mm','Część wykroju kartki, przy prawej krawędzi. Każdy slot ma własną wysokość: 0–8 mm nad strefą.','T-IR, do testu E1.1'],
+ ['Tylna okładka z kieszeniami','164 × 214 × 16 mm','Kaszerowana tektura z trzema kieszeniami: panel przycisków (dół), strefa czujników (prawa krawędź), dioda (góra).','Wariant B, hipoteza do RFQ'],
+ ['Panel przycisków','158 × 36 mm, pod prawą stroną','Przyciski A (x = 40 mm) i B (x = 110 mm) leżą dokładnie pod końcami przewodów narysowanych na stronie.','Nowy układ, do oceny'],
+ ['Okienko diody','Ø 14 mm, nad środkiem prawej strony','Jedna dioda jednokolorowa za rozpraszaczem, na końcu przewodu wyjściowego ze strony.','Nowy układ, do oceny'],
+ ['Strefa czujników','11 × 147 mm, 1,5 mm poniżej kartki','Czarna płytka, 5 okienek IR 5 × 8 mm z filtrem.','T-IR'],
+ ['Pary IR','SMD ok. 2 × 1,25 mm','Emiter 940 nm i fototranzystor pod każdym okienkiem, pomiar OFF/ON.','Ok. 1,63 PLN za 5 par (uzgodnione z Codexem)'],
+ ['Przyciski A, B','nakładki Ø 28 mm, tact 12 × 12 mm','Nakładka niewyjmowalna, siła ok. 1,5–2,5 N.','Założenie, test ergonomii'],
+ ['Mikrokontroler','TSSOP20, 6,5 × 4,4 mm','PY32F002A, zapasowo ATtiny404; na płytce głównej między przyciskami.','Propozycja D-11'],
+ ['Płytki PCB','główna 156 × 34, czujników 10 × 145, diody 22 × 14 mm','Trzy płytki połączone dwiema taśmami FFC — konsekwencja rozdzielenia przycisków, czujników i diody.','Szacunek: ok. +1–3 PLN/szt. vs jedna płytka'],
+ ['Baterie','2 × AAA (Ø 10,5 × 44,5 mm)','Pod panelem przycisków, pokrywa na wkręt od spodu, bez wyłącznika, auto-uśpienie.','D-05 do decyzji'],
+ ['Grzbiet','29 mm (zamknięta)','Okleina płócienna, wspólna oś przewracania 14,5 mm nad stołem.','Szacunek']];
+$('#parts').innerHTML=PARTS.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+$('#pos').innerHTML=['Zamknięta',1,2,3,4,5,6].map((l,i)=>`<button data-p="${i}" aria-pressed="false">${l}</button>`).join('');
+$('#sens').innerHTML=[1,2,3,4,5].map(i=>`<span id="s${i}">S${i}</span>`).join('');
+if(!window.THREE){$('#load').textContent='Nie udało się wczytać biblioteki 3D (three.js). Sprawdź połączenie i odśwież stronę.';return}
+
+// ---------- rysowanie (jednostki: mm, oś y płótna w dół) ----------
+const INK='#1b1f27',WIRE=1.7;
+function cv(w,h){const c=document.createElement('canvas');c.width=Math.round(w*S);c.height=Math.round(h*S);const x=c.getContext('2d');x.scale(S,S);x.lineJoin=x.lineCap='round';return[c,x]}
+function tex(c,w,h,oy=0){const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(w){t.repeat.set(1/w,1/h);t.offset.set(0,oy/h)}return t}
+function wrap(x,s,X,Y,w,lh){let l='';for(const wd of s.split(' ')){const k=l?l+' '+wd:wd;if(x.measureText(k).width>w&&l){x.fillText(l,X,Y);Y+=lh;l=wd}else l=k}x.fillText(l,X,Y);return Y}
+function font(x,wt,sz,f='Fredoka'){x.font=`${wt} ${sz}px ${f}, sans-serif`}
+function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function line(x,pts,dash){x.strokeStyle=INK;x.lineWidth=WIRE;x.setLineDash(dash?[2.2,2.2]:[]);x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.setLineDash([])}
+function tabDraw(x,X,ci,col){const cy=150-slotY(ci);x.fillStyle=col;rrect(x,X,cy-TABW/2,TAB+3,TABW,2.5);x.fill();x.fillStyle='#fff';font(x,700,8);x.textAlign='center';x.fillText(ci,X+(TAB+3)/2-1,cy+2.8);x.textAlign='left'}
+function btnIcon(x,X,Y,l,on,r=7){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=on?(l==='A'?'#ff5a3c':'#1f8fd6'):'#fff';x.fill();x.lineWidth=1.2;x.strokeStyle=INK;x.stroke();x.fillStyle=on?'#fff':INK;font(x,700,r);x.textAlign='center';x.fillText(l,X,Y+r*.36);x.textAlign='left'}
+function ledIcon(x,X,Y,on,r=7){if(on){x.strokeStyle='#f2b300';x.lineWidth=1.2;for(let k=0;k<8;k++){const a=k*Math.PI/4;x.beginPath();x.moveTo(X+Math.cos(a)*(r+2),Y+Math.sin(a)*(r+2));x.lineTo(X+Math.cos(a)*(r+5),Y+Math.sin(a)*(r+5));x.stroke()}}
+ x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=on?'#ffd25a':'#e8e2d6';x.fill();x.lineWidth=1.2;x.strokeStyle=INK;x.stroke()}
+// bramka skierowana w górę: wejścia na dole (cx∓8, cy+15), wyjście na górze (cx, cy-15)
+function gate(x,type,cx,cy){x.save();x.translate(cx,cy);x.rotate(-Math.PI/2);x.lineWidth=1.4;x.strokeStyle=INK;x.fillStyle='#fff';x.beginPath();
+ if(type==='AND'){x.moveTo(-15,-13);x.lineTo(0,-13);x.arc(0,0,13,-Math.PI/2,Math.PI/2);x.lineTo(-15,13);x.closePath()}
+ else if(type==='OR'||type==='XOR'){x.moveTo(-15,-13);x.quadraticCurveTo(5,-13,15,0);x.quadraticCurveTo(5,13,-15,13);x.quadraticCurveTo(-7,0,-15,-13);x.closePath()}
+ else if(type==='NOT'){x.moveTo(-15,-13);x.lineTo(10,0);x.lineTo(-15,13);x.closePath()}
+ else if(type==='LATCH')rrect(x,-15,-15,30,30,3);
+ x.fill();x.stroke();
+ if(type==='XOR'){x.beginPath();x.moveTo(-19,-13);x.quadraticCurveTo(-11,0,-19,13);x.stroke()}
+ if(type==='NOT'){x.beginPath();x.arc(12.5,0,2.5,0,7);x.fill();x.stroke()}
+ x.restore();
+ if(type==='LATCH'){x.fillStyle=INK;font(x,600,5);x.textAlign='center';x.fillText('pamięć',cx,cy+1.8);font(x,500,3.4);x.fillText('zapal',cx-8,cy+12);x.fillText('zgaś',cx+8,cy+12);x.textAlign='left'}}
+// strona funkcji fi w lokalnym układzie 150 × 150 (płótno); przewody kończą się na krawędziach nad przyciskami i pod diodą
+function drawPage(x,fi){const f=FN[fi],cx=LEDP[0],cy=58,ax=BTN.A[0],bx=BTN.B[0],two=!['WIRE','NOT'].includes(f.n),hy=cy+30;
+ x.fillStyle=f.bg;x.fillRect(0,0,150,150);
+ x.fillStyle=f.ac;font(x,600,4.2,'Inter');x.fillText(`Strona ${fi+1} · ${f.n}`,8,11);
+ x.fillStyle=INK;font(x,700,8.4);wrap(x,f.t,8,22,60,9.4);
+ font(x,600,5);wrap(x,f.fx,cx+8,20,66,6.4);
+ x.fillStyle=f.ac;font(x,600,3.4,'Inter');x.fillText('do światełka',cx+3,4.6);
+ if(f.n==='WIRE'){line(x,[[ax,150],[ax,hy],[cx,hy],[cx,0]]);x.fillStyle=f.ac;font(x,600,4,'Inter');x.fillText('zwykły przewód',cx+3,hy-30)}
+ else{line(x,[[cx,cy-15],[cx,0]]);
+  if(two){line(x,[[ax,150],[ax,hy],[cx-8,hy],[cx-8,cy+15]]);line(x,[[bx,150],[bx,hy],[cx+8,hy],[cx+8,cy+15]])}
+  else line(x,[[ax,150],[ax,hy],[cx,hy],[cx,cy+15]]);
+  gate(x,f.n,cx,cy)}
+ if(!two){line(x,[[bx,150],[bx,128]],true);x.fillStyle=INK;font(x,500,3.6,'Inter');wrap(x,'B: na tej stronie nic nie robi',bx+3,124,34,4.4)}
+ for(const[X,Y]of[[ax,150],[bx,150],[cx,0]]){x.beginPath();x.arc(X,Y,2.2,0,7);x.fillStyle=INK;x.fill()}
+ x.fillStyle=INK;font(x,700,6);x.fillText('A',ax-7.5,146);x.fillText('B',bx+3,146);
+ [[0,0],[0,1],[1,0],[1,1]].forEach(([a,b],k)=>{const X=48,Y=101+k*11.5;x.fillStyle='rgba(255,255,255,.72)';rrect(x,X,Y,54,10,2.5);x.fill();
+  x.lineWidth=.8;x.strokeStyle=INK;for(const[v,dx,c]of[[a,6,'#ff5a3c'],[b,15,'#1f8fd6']]){x.beginPath();x.arc(X+dx,Y+5,2.8,0,7);x.fillStyle=v?c:'#fff';x.fill();x.stroke()}
+  x.fillStyle=INK;font(x,600,4,'Inter');x.fillText('→',X+22,Y+6.5);
+  if(f.f)ledIcon(x,X+40,Y+5,f.f(a,b),2.8);else{font(x,600,3.6,'Inter');x.fillText(['bez zmian','gaśnie','świeci','*'][k],X+30,Y+6.3)}})}
+function colorTable(x,fi,X,Y){const f=FN[fi],latch=f.n==='LATCH';
+ const rows=latch?[['naciśnij A',1,0],['puść A',0,0],['naciśnij B',0,1],['puść B',0,0]]:[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>['',a,b]);
+ x.fillStyle=f.ac;font(x,700,6);x.fillText('Pokoloruj światełko, gdy świeci',X,Y);
+ rows.forEach(([t,a,b],k)=>{const y=Y+5+k*13.5;x.fillStyle='#fff';rrect(x,X,y,112,11.5,3);x.fill();x.lineWidth=.6;x.strokeStyle='#d8d0c2';x.stroke();
+  const c0=latch?X+34:X+8;if(latch){x.fillStyle=INK;font(x,600,4.4,'Inter');x.fillText(t,X+4,y+7.5)}
+  btnIcon(x,c0,y+5.75,'A',a,3.8);btnIcon(x,c0+11,y+5.75,'B',b,3.8);
+  x.fillStyle=INK;font(x,600,5,'Inter');x.fillText('→',c0+19,y+7.6);
+  x.setLineDash([1.4,1.2]);x.lineWidth=.9;x.strokeStyle=INK;x.beginPath();x.arc(c0+34,y+5.75,4.4,0,7);x.stroke();x.setLineDash([])});
+ x.fillStyle=INK;font(x,500,3.8,'Inter');x.fillText(latch?'Światełko pamięta: po puszczeniu przycisku zostaje jak było.':'Kolorowe kółko = przycisk wciśnięty.',X,Y+63)}
+function pageTex(fi){const[c,x]=cv(165,150);drawPage(x,fi);if(fi<5)tabDraw(x,147,fi+1,FN[fi].ac);return tex(c,165,150)}
+function pageBack(ci){const f=FN[ci],[c,x]=cv(165,150);x.translate(165,0);x.scale(-1,1);// lustro: strona 15..165, język 4..15
+ x.fillStyle=f.bg;x.fillRect(15,0,150,150);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(15,0,150,150);tabDraw(x,1,ci,FN[ci-1].ac);
+ x.fillStyle=f.ac;font(x,600,4.6,'Inter');x.fillText(`Przed stroną ${ci+1}`,27,16);
+ x.fillStyle=INK;font(x,700,9);x.fillText('Jak to działa?',27,30);font(x,500,5.6);wrap(x,f.intro,27,42,124,7.4);
+ colorTable(x,ci,27,74);
+ return tex(c,165,150)}
+function coverOut(){const[c,x]=cv(BW,214);x.fillStyle='#ff5a3c';x.fillRect(0,0,BW,214);
+ x.fillStyle='rgba(255,255,255,.12)';font(x,700,9);for(let k=0;k<50;k++)x.fillText(k%3?'1':'0',(k*37)%160,12+(k*23)%200);
+ const ly=Y1-LEDP[1],by=Y1-BTN.A[1];ledIcon(x,LEDP[0],ly,1,9);
+ x.fillStyle='#fff';font(x,600,5.4,'Inter');x.fillText('Iskrobit',12,ly+30);font(x,700,40);x.fillText('Klik!',10,ly+70);
+ font(x,600,11);x.fillText('Od zera do jedynki',12,ly+90);font(x,500,5,'Inter');x.fillText('Moja pierwsza książka o elektronice cyfrowej',12,ly+101);
+ line(x,[[LEDP[0],ly+9],[LEDP[0],by-34],[BTN.A[0],by-24],[BTN.A[0],by-13]]);line(x,[[LEDP[0],by-34],[BTN.B[0],by-24],[BTN.B[0],by-13]]);
+ btnIcon(x,BTN.A[0],by,'A',0,12);btnIcon(x,BTN.B[0],by,'B',0,12);return tex(c,BW,214,-Y0)}
+function coverIn(){const[c,x]=cv(BW,214);x.translate(BW,0);x.scale(-1,1);x.fillStyle='#fffaf0';x.fillRect(0,0,BW,214);
+ // pasy poza obrysem kartek (dół 42 mm, góra 22 mm) widać przy każdej pozycji: tylko ozdobny wzór
+ x.fillStyle='#ffe3da';x.fillRect(0,0,BW,Y1-150);x.fillRect(0,Y1,BW,-Y0);x.fillStyle='#ffb9a6';font(x,700,7);
+ for(let k=0;k<22;k++){x.fillText(k%2?'0':'1',6+k*7.4,15);x.fillText(k%3?'1':'0',6+k*7.4,Y1+16);x.fillText(k%2?'1':'0',6+k*7.4,Y1+34)}
+ x.fillStyle=INK;font(x,700,8.5);x.fillText('Jak czytać tę książkę',14,36);font(x,500,5.4);
+ let y=wrap(x,'1. Przewracaj kartki — książka sama wie, która strona jest otwarta.',14,50,136,7.2);
+ y=wrap(x,'2. Naciskaj przyciski A i B na dole. Przewody na stronie prowadzą od nich do światełka u góry.',14,y+10,136,7.2);
+ y=wrap(x,'3. Patrz na światełko i zgadnij regułę strony.',14,y+10,136,7.2);colorTable(x,0,14,y+16);return tex(c,BW,214,-Y0)}
+// nadruk wierzchu tylnej okładki: strona 6 i krótkie odcinki przewodów między stroną a przyciskami/diodą
+function backTop(){const[c,x]=cv(BW,214);x.fillStyle='#2f8f86';x.fillRect(0,0,BW,214);
+ for(const X of[BTN.A[0],BTN.B[0]])line(x,[[X,Y1],[X,Y1+4]]);line(x,[[LEDP[0],Y1-150],[LEDP[0],Y1-154]]);
+ x.save();x.translate(0,Y1-150);rrect(x,0,0,150,150,5);x.clip();drawPage(x,5);x.restore();return tex(c,BW,214,-Y0)}
+
+// ---------- scena ----------
+const cvs=$('#c'),view=$('#view');
+const renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,2,5000);
+const controls=new THREE.OrbitControls(camera,cvs);controls.enableDamping=true;controls.maxDistance=1400;controls.minDistance=60;
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8ad9a,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-160,420,240);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:10,far:1400});sun.shadow.bias=-.0004;scene.add(sun);
+const tableMat=new THREE.MeshStandardMaterial({roughness:1});const table=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),tableMat);
+table.rotation.x=-Math.PI/2;table.position.y=-.05;table.receiveShadow=true;scene.add(table);
+function theme(){const r=document.documentElement,dark=r.dataset.theme==='dark'||(r.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ scene.background=new THREE.Color(dark?0x1b1e24:0xece7dd);tableMat.color.set(dark?0x22262d:0xe4ddcf)}
+theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+const R=new THREE.Group();R.rotation.x=-Math.PI/2;scene.add(R);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
+function box(x0,x1,y0,y1,z0,z1,m){const b=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.castShadow=b.receiveShadow=true;return b}
+function cyl(X,Y,z0,h,d,m,seg=48){const g=new THREE.CylinderGeometry(d/2,d/2,h,seg);g.rotateX(Math.PI/2);const c=new THREE.Mesh(g,m);c.position.set(X,Y,z0+h/2);c.castShadow=true;return c}
+function rr(x0,y0,x1,y1,r,s=new THREE.Shape()){s.moveTo(x0+r,y0);s.lineTo(x1-r,y0);s.absarc(x1-r,y0+r,r,-Math.PI/2,0);s.lineTo(x1,y1-r);s.absarc(x1-r,y1-r,r,0,Math.PI/2);s.lineTo(x0+r,y1);s.absarc(x0+r,y1-r,r,Math.PI/2,Math.PI);s.lineTo(x0,y0+r);s.absarc(x0+r,y0+r,r,Math.PI,1.5*Math.PI);return s}
+function cardShape(ci){const s=new THREE.Shape(),r=5,q=3,y0=slotY(ci)-TABW/2,y1=slotY(ci)+TABW/2,X=CW+TAB;
+ s.moveTo(1,0);s.lineTo(CW-r,0);s.absarc(CW-r,r,r,-Math.PI/2,0);s.lineTo(CW,y0);s.lineTo(X-q,y0);s.absarc(X-q,y0+q,q,-Math.PI/2,0);s.lineTo(X,y1-q);s.absarc(X-q,y1-q,q,0,Math.PI/2);
+ s.lineTo(CW,y1);s.lineTo(CW,150-r);s.absarc(CW-r,150-r,r,0,Math.PI/2);s.lineTo(1,150);s.lineTo(1,0);return s}
+const board=M(0x9c927f,{roughness:.95});
+function slab(shape,th,side,top,bot){const g=new THREE.Group(),e=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:th,bevelEnabled:false,curveSegments:14}),side);e.castShadow=e.receiveShadow=true;g.add(e);
+ const sg=new THREE.ShapeGeometry(shape,14);const tp=new THREE.Mesh(sg,M(0xffffff,{map:top,roughness:.72}));tp.position.z=th+.06;tp.receiveShadow=true;g.add(tp);
+ if(bot){const bp=new THREE.Mesh(sg,M(0xffffff,{map:bot,roughness:.72,side:THREE.BackSide}));bp.position.z=-.06;bp.receiveShadow=true;g.add(bp)}return g}
+const pivots=[];
+function pivot(obj,zr){const p=new THREE.Group();p.position.z=HINGE;obj.position.z=zr-HINGE;p.add(obj);R.add(p);p.cur=0;p.q=null;pivots.push(p);return p}
+pivot(slab(rr(0,Y0,BW,Y1,6),COVT,M(0xe0543a,{roughness:.85}),coverOut(),coverIn()),BACK+5*T);
+for(let ci=1;ci<=5;ci++)pivot(slab(cardShape(ci),T,board,pageTex(ci-1),pageBack(ci)),yR(ci));
+R.add(box(-3,0,Y0,Y1,0,2*HINGE,M(0xc6432b,{roughness:.9})));                           // grzbiet
+
+// tylna okładka z trzema kieszeniami
+const PK={btn:[3,161,-39,-3],ir:[151,162,1,148],led:[62,88,154,170]};
+const backShape=()=>{const s=rr(0,Y0,BW,Y1,6);for(const[a,b,c,d]of Object.values(PK))s.holes.push(rr(a,c,b,d,1.5,new THREE.Path()));return s};
+const slabM=M(0x2f8f86,{roughness:.85});const xr=[slabM];
+const backM=new THREE.Mesh(new THREE.ExtrudeGeometry(backShape(),{depth:BACK,bevelEnabled:false,curveSegments:14}),slabM);backM.castShadow=backM.receiveShadow=true;R.add(backM);
+const btM=M(0xffffff,{map:backTop(),roughness:.72});xr.push(btM);const bt=new THREE.Mesh(new THREE.ShapeGeometry(backShape(),14),btM);bt.position.z=BACK+.06;bt.receiveShadow=true;R.add(bt);
+
+// moduł elektroniczny
+const G={top:new THREE.Group(),pcb:new THREE.Group(),bat:new THREE.Group(),cov:new THREE.Group()};Object.values(G).forEach(g=>R.add(g));
+const housing=M(0xf1ede4,{roughness:.6});xr.push(housing);
+for(const[a,b,c,d]of Object.values(PK))R.add(box(a,b,c,d,0,.8,housing));
+function plate(k,z0,z1,bg,draw){const[a,b,c,d]=PK[k],[cvA,x]=cv(b-a,d-c);x.fillStyle=bg;x.fillRect(0,0,b-a,d-c);draw(x,X=>X-a,Y=>d-Y);
+ const side=M(bg,{roughness:.5}),top=M(0xffffff,{map:tex(cvA),roughness:.45});xr.push(side,top);G.top.add(box(a,b,c,d,z0,z1,[side,side,side,side,top,side]))}
+plate('ir',13.3,14.5,'#262a31',(x,X,Y)=>{x.fillStyle='#8a93a3';font(x,600,3.2,'Inter');x.textAlign='center';for(let i=1;i<=5;i++)x.fillText(i,X(160),Y(slotY(i))+1.1)});
+plate('btn',14.8,16,'#f4f1ea',(x,X,Y)=>{for(const[k,[bx,by]]of Object.entries(BTN)){line(x,[[X(bx),Y(by)-CAPD/2],[X(bx),0]]);x.strokeStyle='#c9c1b2';x.lineWidth=.8;x.beginPath();x.arc(X(bx),Y(by),CAPD/2+1.8,0,7);x.stroke()}
+ x.fillStyle='#9a917f';font(x,600,3.6,'Inter');x.fillText('Iskrobit',X(132),Y(-23))});
+plate('led',14.8,16,'#f4f1ea',(x,X,Y)=>{const lx=X(LEDP[0]),ly=Y(LEDP[1]);line(x,[[lx,ly+LEDD/2],[lx,16]]);x.strokeStyle='#e0a400';x.lineWidth=.8;
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;if(Math.abs(a-Math.PI/2)<.1)continue;x.beginPath();x.moveTo(lx+Math.cos(a)*9,ly+Math.sin(a)*9);x.lineTo(lx+Math.cos(a)*11.5,ly+Math.sin(a)*11.5);x.stroke()}});
+const winM=M(0x4a0d14,{roughness:.15,metalness:.2,transparent:true,opacity:.82});
+for(let i=1;i<=5;i++)G.top.add(box(153.5,158.5,slotY(i)-4,slotY(i)+4,14.5,14.6,winM));
+function capTex(l,col){const[c,x]=cv(25,25);x.fillStyle=col;x.fillRect(0,0,25,25);x.fillStyle='#fff';font(x,700,12);x.textAlign='center';x.fillText(l,12.5,16.8);return tex(c)}
+function cap(l,col){const sm=M(col,{roughness:.4}),tm=M(0xffffff,{map:capTex(l,'#'+new THREE.Color(col).getHexString()),roughness:.4});const m=cyl(BTN[l][0],BTN[l][1],16,2.6,CAPD,[sm,tm,sm]);m.userData.key=l;m.rotation.z=Math.PI/2;G.top.add(m);return m}
+const capA=cap('A',0xff5a3c),capB=cap('B',0x1f8fd6);
+const diffM=M(0xfff3d1,{roughness:.3,emissive:0xffc83d,emissiveIntensity:0,transparent:true,opacity:.95});G.top.add(cyl(LEDP[0],LEDP[1],16,1.4,LEDD,diffM));
+const glowC=document.createElement('canvas');glowC.width=glowC.height=128;{const g=glowC.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,214,90,1)');gr.addColorStop(.35,'rgba(255,190,60,.45)');gr.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowC),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));glow.scale.set(52,52,1);glow.position.set(LEDP[0],LEDP[1],19);G.top.add(glow);
+const ledLight=new THREE.PointLight(0xffc84a,0,160,2);ledLight.position.set(LEDP[0],LEDP[1],24);G.top.add(ledLight);
+const pcbM=M(0x1f6f43,{roughness:.55});xr.push(pcbM);
+G.pcb.add(box(4,160,-38,-4,11.5,12.5,pcbM));G.pcb.add(box(152,161,2,147,11.5,12.5,pcbM));G.pcb.add(box(64,86,155,169,11.5,12.5,pcbM));
+const blk=M(0x15171a,{roughness:.5}),metal=M(0xb9c0c8,{roughness:.3,metalness:.8}),gold=M(0xd4a637,{roughness:.3,metalness:.9}),ffc=M(0xc98a2b,{roughness:.4});
+for(const[bx,by]of Object.values(BTN)){G.pcb.add(box(bx-6,bx+6,by-6,by+6,12.5,15.2,blk));G.pcb.add(box(bx-5.6,bx+5.6,by-5.6,by+5.6,15.2,15.4,metal))}
+G.pcb.add(box(71.75,78.25,-23.2,-18.8,12.5,13.6,blk));for(let k=0;k<10;k++)for(const y of[-23.8,-18.2])G.pcb.add(box(72.05+k*.65,72.35+k*.65,y-.6,y+.6,12.5,12.75,metal));
+for(let i=1;i<=5;i++){const y=slotY(i);G.pcb.add(box(155,157,y-2.8,y-.8,12.5,13.3,M(0xa9c6ff,{roughness:.2,transparent:true,opacity:.9})));G.pcb.add(box(155,157,y+.8,y+2.8,12.5,13.3,blk));G.pcb.add(box(158.4,160,y-.4,y+.4,12.5,12.95,blk))}
+G.pcb.add(box(74,76,161,163,12.5,13.2,M(0xffe7a0,{roughness:.2})));
+for(let k=0;k<4;k++)G.pcb.add(cyl(140+k*3,-12,12.5,.05,1.6,gold,20));
+G.pcb.add(box(153.5,158.5,-5,3,12.5,12.7,ffc));G.pcb.add(box(153.5,158.5,146,164,12.5,12.7,ffc));G.pcb.add(box(86,158.5,159.5,164,12.5,12.7,ffc));
+const batM=M(0x3a4a6b,{roughness:.45}),batTop=M(0xc7ccd2,{roughness:.3,metalness:.7});
+for(const[y,dir]of[[-14,1],[-28,-1]]){const g=new THREE.CylinderGeometry(5.25,5.25,43,40);g.rotateZ(Math.PI/2);const b=new THREE.Mesh(g,batM);b.position.set(75,y,6.1);b.castShadow=true;G.bat.add(b);
+ const ng=new THREE.CylinderGeometry(1.9,1.9,1.2,24);ng.rotateZ(Math.PI/2);const n=new THREE.Mesh(ng,batTop);n.position.set(75+dir*22.1,y,6.1);G.bat.add(n)}
+for(const x of[52.2,97.8])G.bat.add(box(x-.45,x+.45,-34,-8,1.2,11,metal));
+const bcM=M(0xd8d2c6,{roughness:.6});xr.push(bcM);G.cov.add(box(50,100,-36,-6,-.35,.2,bcM));G.cov.add(cyl(95,-21,-.95,.6,5,metal,24));
+G.cov.add(box(93.6,96.4,-21.2,-20.8,-.97,-.9,blk));G.cov.add(box(94.8,95.2,-22.4,-19.6,-.97,-.9,blk));
+
+// wymiary
+const DIM=new THREE.Group();DIM.visible=false;R.add(DIM);const dimM=new THREE.LineBasicMaterial({color:0x1b1f27,depthTest:false,transparent:true});
+function label(t,at,h=9){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='600 44px Inter, sans-serif';const w=x.measureText(t).width+36;c.width=w;c.height=68;
+ x.fillStyle='rgba(255,253,248,.94)';x.beginPath();x.moveTo(14,0);x.arcTo(w,0,w,68,14);x.arcTo(w,68,0,68,14);x.arcTo(0,68,0,0,14);x.arcTo(0,0,w,0,14);x.fill();x.font='600 44px Inter, sans-serif';x.fillStyle='#1b1f27';x.fillText(t,18,48);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),depthTest:false}));s.scale.set(h*w/68,h,1);s.position.set(...at);s.renderOrder=9;DIM.add(s)}
+function dim(a,b,t,off=[0,0,0]){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]);const l=new THREE.Line(g,dimM);l.renderOrder=8;DIM.add(l);
+ for(const p of[a,b])DIM.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p[0],p[1],p[2]-3),new THREE.Vector3(p[0],p[1],p[2]+3)]),dimM));
+ if(t)label(t,[(a[0]+b[0])/2+off[0],(a[1]+b[1])/2+off[1],(a[2]+b[2])/2+off[2]+5])}
+dim([0,Y0-8,0],[BW,Y0-8,0],'164 mm');dim([BW+10,Y0,0],[BW+10,Y1,0],'214 mm',[16,0,0]);dim([BW+4,Y0-4,0],[BW+4,Y0-4,BACK],'16 mm',[14,0,-5]);
+dim([150,slotY(1)+TABW/2+5,yR(1)+T],[161,slotY(1)+TABW/2+5,yR(1)+T],'język 22 × 11 mm',[0,8,4]);
+label('Ø 28 mm',[40,-21,28]);label('Ø 28 mm',[110,-21,28]);label('LED Ø 14 mm',[75,162,26]);label('panel przycisków 42 mm',[140,-44,20]);label('blok kartek 150 × 150 mm',[95,140,yR(1)+14]);label('okładka 164 × 214 × 3 mm',[-82,Y0-10,6]);
+
+// ---------- logika ----------
+let pos=-1,latch=0,latchMode='keep';const key={A:0,B:0};const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setPos(p){if(p===pos)return;const old=pos;pos=p;const ch=[];
+ pivots.forEach((pv,k)=>{const to=(k===0?p>=1:k<p)?Math.PI:0;if(Math.abs(pv.cur-to)>1e-3||pv.q)ch.push([k,to])});
+ if(old>p)ch.reverse();const now=performance.now();ch.forEach(([k,to],n)=>{pivots[k].q={to,start:now+(rm?0:n*320),dur:rm?1:720,from:null}});
+ if(p===6&&old!==6)latch=0;if(p===0)key.A=key.B=0;ui()}
+function out(){if(pos<=0)return 0;const a=key.A,b=key.B;if(pos===6){if(a&&!b)latch=1;else if(b&&!a)latch=0;else if(a&&b&&latchMode==='reset')latch=0;return latch}return FN[pos-1].f(a,b)}
+let led=0;
+function ui(){led=out();document.querySelectorAll('#pos button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===pos));
+ const f=pos>0?FN[pos-1]:null;$('#fnName').textContent=f?f.n:'';$('#fnName').hidden=!f;$('#fnTitle').textContent=f?f.t:'Książka zamknięta';
+ $('#fnFx').textContent=f?f.fx:'Okładka przykrywa przyciski, diodę i języki. Moduł usypia po czasie bezczynności.';
+ $('#tt').innerHTML=[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>{const o=!f?'—':f.f?(f.f(a,b)?'świeci':'zgaszone'):['bez zmian','gaśnie','świeci',latchMode==='keep'?'bez zmian*':'gaśnie*'][a*2+b];
+  return`<tr class="${f&&key.A===a&&key.B===b?'on':''}"><td>${a}</td><td>${b}</td><td>${o}</td></tr>`}).join('');
+ $('#ledUi').classList.toggle('on',!!led);$('#ledUi').setAttribute('aria-label',led?'Dioda świeci':'Dioda zgaszona');
+ $('#bA').disabled=$('#bB').disabled=pos===0;$('#bA').classList.toggle('down',!!key.A);$('#bB').classList.toggle('down',!!key.B);
+ $('#latchOpt').hidden=pos!==6;
+ const cov=[1,2,3,4,5].map(i=>pos<=0||i>=pos?1:0);cov.forEach((c,k)=>$('#s'+(k+1)).classList.toggle('on',!!c));
+ $('#code').textContent=`Kod ${cov.join('')} (1 = język nad okienkiem) → `+(pos===0?'tak samo jak pozycja 1; zamkniętą książkę odróżnia auto-uśpienie (spór o czujnik okładki).':pos===6?'pozycja 6: wszystkie kartki po lewej.':`pozycja ${pos}: poprawny odczyt to ciąg jedynek na końcu.`);
+ $('#pressNote').textContent=pos===0?'Przyciski są zakryte okładką — otwórz książkę.':'Przytrzymaj A lub B tutaj, na modelu albo klawiszami A i B. Strzałki zmieniają stronę.'}
+function press(k,v){if(pos===0)v=0;if(key[k]===v)return;key[k]=v;ui()}
+$('#pos').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPos(+b.dataset.p)});
+for(const k of['A','B']){const b=$('#b'+k);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);press(k,1)});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>press(k,0))}
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;const k=e.key.toUpperCase();if((k==='A'||k==='B')&&!e.repeat)press(k,1);if(e.key==='ArrowRight')setPos(Math.min(6,pos+1));if(e.key==='ArrowLeft')setPos(Math.max(0,pos-1))});
+addEventListener('keyup',e=>{const k=e.key.toUpperCase();if(k==='A'||k==='B')press(k,0)});
+addEventListener('blur',()=>{press('A',0);press('B',0)});
+document.querySelectorAll('input[name=lm]').forEach(r=>r.addEventListener('change',()=>{latchMode=r.value;ui()}));
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let held=null;
+function hit(e){const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects([capA,capB]);return h.length?h[0].object.userData.key:null}
+cvs.addEventListener('pointerdown',e=>{const k=hit(e);if(k&&pos!==0){held=k;controls.enabled=false;press(k,1)}});
+addEventListener('pointerup',()=>{if(held){press(held,0);held=null;controls.enabled=true}});
+cvs.addEventListener('pointermove',e=>{if(!held)cvs.style.cursor=hit(e)&&pos!==0?'pointer':''});
+const tog={x:false,e:false,d:false};
+function flag(id,k){$(id).addEventListener('click',()=>{tog[k]=!tog[k];$(id).setAttribute('aria-pressed',tog[k]);if(k==='x')xr.forEach(m=>{m.transparent=tog.x;m.opacity=tog.x?.16:1;m.depthWrite=!tog.x;m.needsUpdate=true});if(k==='d')DIM.visible=tog.d})}
+flag('#tX','x');flag('#tE','e');flag('#tD','d');
+const CAM={persp:[[40,360,330],[0,8,-62]],top:[[0,620,-40],[0,0,-65]],panel:[[75,170,175],[75,12,10]],bottom:[[160,-330,120],[60,0,-65]]};
+let camGo=null;document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>{camGo=CAM[b.dataset.cam]}));
+controls.addEventListener('start',()=>{camGo=null});
+camera.position.set(...CAM.persp[0]);controls.target.set(...CAM.persp[1]);
+
+// ---------- pętla ----------
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;const v3=new THREE.Vector3();let last=performance.now();
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.45);camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(view);size();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const k=rm?1:Math.min(1,dt*6);
+ for(const p of pivots){if(p.q&&now>=p.q.start){if(p.q.from===null)p.q.from=p.cur;const e=Math.min(1,(now-p.q.start)/p.q.dur);p.cur=p.q.from+(p.q.to-p.q.from)*ease(e);if(e>=1){p.cur=p.q.to;p.q=null}}p.rotation.y=-p.cur}
+ const ex=tog.e?1:0;R.position.y+=(ex*46-R.position.y)*k;G.top.position.z+=(ex*34-G.top.position.z)*k;G.pcb.position.z+=(ex*18-G.pcb.position.z)*k;G.bat.position.z+=(ex*-14-G.bat.position.z)*k;G.cov.position.z+=(ex*-32-G.cov.position.z)*k;
+ for(const c of[capA,capB])c.position.z+=((16+1.3-(key[c.userData.key]?1.1:0))-c.position.z)*Math.min(1,dt*25);
+ diffM.emissiveIntensity+=((led?2.4:0)-diffM.emissiveIntensity)*Math.min(1,dt*20);glow.material.opacity=diffM.emissiveIntensity/2.4;ledLight.intensity=diffM.emissiveIntensity*.6;
+ if(camGo){camera.position.lerp(v3.set(...camGo[0]),Math.min(1,k*1.4));controls.target.lerp(v3.set(...camGo[1]),Math.min(1,k*1.4));if(camera.position.distanceTo(v3.set(...camGo[0]))<1)camGo=null}
+ table.visible=camera.position.y>0;controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}
+setPos(1);requestAnimationFrame(frame);$('#load').remove();
+})();
+</script>
+</body>
+</html>
