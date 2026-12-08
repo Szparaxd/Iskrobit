@@ -108,6 +108,7 @@ edge_rail_x = page_w - rail_w - 1;
 
 // ---------- asercje geometrii ----------
 assert(o5_gap >= tongue_w, "O5: prześwit rynny mniejszy niż szerokość języka");
+if (o5_gap - tongue_w < 1) echo("UWAGA O5: luz boczny języka < 0,5 mm na stronę — 12 mm to próba graniczna (za 0007.codex.md); do pierwszej próby 14 mm");
 assert(o5_slit_h <= page_t - 0.4, "O5: szczelina musi być co najmniej 0,4 mm niższa niż grubość kartki");
 assert(abs(o5_beam_dz) + o5_slit_h / 2 <= page_t / 2, "O5: szczelina wychodzi poza warstwę języka");
 assert(o5_wall >= o5_membrane + led_len + 1, "O5: ścianka za cienka na diodę 3 mm");

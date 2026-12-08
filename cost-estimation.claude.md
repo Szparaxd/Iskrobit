@@ -18,6 +18,8 @@ Założenia ogólne **[ZAŁOŻENIE]**:
 | 4 | Próbka drukarska bloku (Printedin 1 szt. 125 EUR ≈ 556 PLN, ale bez języków — [cennik](https://printedin.com/pl/pricing); alternatywnie ręczny blok ~50 PLN), kasety z druku 3D ~30 PLN | **~80–600** | Ś |
 | **Razem do prototypu pokazowego** | | **~560–1 200 PLN** | Ś |
 
+Szczegółowa lista i kosztorys etapów P1 (stanowisko) i P2 (pełna książka na Arduino Nano): `prototype-build.claude.md` — ~265–415 zł brutto.
+
 Bez narzędzi (multimetr ~18 PLN, jeśli brak) i bez kosztów zewnętrznych usług (FTO, laboratorium — §4).
 
 ## 2. Koszt jednostkowy w serii (bez kosztów jednorazowych)

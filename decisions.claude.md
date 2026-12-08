@@ -31,6 +31,9 @@ Wersja 0.1, 2026-12-07. Status: **OTWARTA** (czeka na użytkownika), **PROPOZYCJ
 | D-12 | Architektura logiki | MCU / bramki 74HC | **MCU** | koszt ~10× niższy, mniej montażu | etap 3 | PROPOZYCJA |
 | D-13 | Kierunek produkcji modułu | ręczny montaż PL / producent książek dźwiękowych (Chiny) / hybryda | Hybryda: PCBA z montowni, montaż końcowy PL do ~1000 szt.; RFQ u producenta książek dźwiękowych dla ≥ 3000 | `cost-estimation.claude.md` | etap 5 | OTWARTA |
 | D-15 | Cena i finansowanie pierwszego nakładu | 79 PLN / 99–119 PLN / przedsprzedaż | Do decyzji po RFQ | Strata przy 1000 szt. i 79 PLN (`cost-estimation.claude.md` §5) | przed RFQ | OTWARTA |
+| D-16 | Układ prototypu funkcjonalnego P2 | v3 (pełne kartki z otworami, schodkowe wcięcia) / v2 (kartki z językami) | v3, jeśli P1 potwierdzi T-IR; v2, jeśli wygra O5 | v3 działa tylko z czujnikiem odbiciowym — `prototype-build.claude.md` §1 | po P1 | OTWARTA |
+| D-17 | Mikrokontroler w P2 | Arduino Nano w książce / Uno na przewodach | Nano w książce | Samodzielny egzemplarz do testów E2.x | przed zakupami P2 | PROPOZYCJA |
+| D-18 | Kolejność zakupów | wszystko naraz / P1 teraz, P2 po bramce | P1 po inwentaryzacji, P2 po wyborze metody | Unika zakupu czujników do odrzuconej metody | przed zakupami | PROPOZYCJA |
 | D-14 | Lokalizacja plików dokumentacji agentów | korzeń repo / `docs/` | Na czas porównania w korzeniu (łatwe porównanie), po konsensusie przenieść do `docs/` | `README.claude.md` §3 | po Fazie 4 | PROPOZYCJA |
 
 ## Historia zmian
@@ -42,4 +45,6 @@ Wersja 0.1, 2026-12-07. Status: **OTWARTA** (czeka na użytkownika), **PROPOZYCJ
 | 2026-12-07 | D-03 | Po wymianie z Codexem: etap 1 = T-IR + O5 (rynna 5/7/9 mm) na jednym stanowisku, M4 kontrolnie, M3 tylko z napędem bez docisku ręką, M1 jako próba styku |
 | 2026-12-07 | D-03 | Faza 3: korekta prześwitu rynny O5 na 12/14/16 mm (start 14) za `0005.codex.md` — 5/7/9 mm nie przyjmie płaskiego języka 12 mm. Podział: CAD Claude Code (`cad/one-page-bench.claude.scad`), Arduino Codex |
 | 2026-12-07 | D-08 | Kompromis: czujnik okładki nie montowany w bazie, pin i pole na PCB zarezerwowane |
+| 2026-12-07 | D-03 | **Użytkownik:** zostajemy przy wykrywaniu światłem; warianty stykowe (w tym stopki stykowe) odrzucone. Pierwszy prototyp: makieta z kartonu, 5 × TCRT5000 na Uno — lista minimalna w `prototype-build.claude.md` §0 |
+| 2026-12-07 | D-16–D-18 | Plan budowy prototypu P1/P2 i kosztorys ~265–415 zł — `prototype-build.claude.md` |
 | 2026-12-07 | D-11 | Cena ATtiny404 w TME (wg Codexa) zmniejsza różnicę do PY32 z ~3,3 do ~1,5 PLN/egz.; propozycja PY32F002A bez zmian |

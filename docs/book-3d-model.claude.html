@@ -52,7 +52,10 @@ const V=[
   log:['Przebudowa układu: przyciski na dole, dioda u góry, schematy połączone z nimi.','Tabela do kolorowania na każdej lewej stronie (także na wewnętrznej stronie okładki): dziecko koloruje światełko w wierszach, w których świeci.']},
  {id:'v3',file:'book-3d/v3.claude.html',name:'Wersja 3',sub:'kartki z otworami',date:'2026-12-07',
   desc:'Kartki w pełnym formacie okładki 164 × 214 mm z otworami Ø 34 mm na przyciski i Ø 18 mm na diodę. Kartki WIRE i NOT nie mają otworu B, więc B jest na tych stronach zakryty. Schodkowe wcięcia przy prawej krawędzi zastępują języki indeksowe. Nakładki przycisków mają 6 mm wysokości.',
-  log:['Pierwsza wersja: kartki z otworami, zakryty B na stronach 1–2, schodkowe wcięcia nad czujnikami.']}];
+  log:['Pierwsza wersja: kartki z otworami, zakryty B na stronach 1–2, schodkowe wcięcia nad czujnikami.']},
+ {id:'v4',file:'book-3d/v4.claude.html',name:'Wersja 4',sub:'8 stron: Przełącznik i Licznik',date:'2026-12-07',
+  desc:'Układ wersji 3 rozszerzony do 8 stron: WIRE, NOT, Przełącznik, AND, OR, XOR, LATCH, Licznik. Przełącznik (każde naciśnięcie A zmienia światło) jest stroną 3, bo używa tylko A, a kartki bez otworu B muszą leżeć na początku. Licznik zapala światło przy trzecim naciśnięciu A, B zeruje. 7 kartek, 7 czujników co 20 mm, książka grubsza o 4 mm.',
+  log:['Pierwsza wersja: dodane strony Przełącznik i Licznik, 7 kartek i czujników, otwór B na kartkach 4–7.']}];
 const tabs=document.getElementById('tabs'),frame=document.getElementById('frame');
 tabs.innerHTML=V.map(v=>`<a href="#${v.id}" data-id="${v.id}"><b>${v.name}</b><span>${v.sub}</span></a>`).join('');
 function show(){const v=V.find(x=>'#'+x.id===location.hash)||V[V.length-1];

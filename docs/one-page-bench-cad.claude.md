@@ -43,7 +43,7 @@ Model: [`cad/one-page-bench.claude.scad`](../cad/one-page-bench.claude.scad)
 
 - Druk: PLA, warstwa 0,2 mm, 4 obrysy, wypełnienie 30%. Kasety i płytka M4 drukują się na płytce tylnej (orientacja ustawiona w `part`). Otwory poziome mogą wymagać przetarcia wiertłem 3 mm.
 - **Kasety optyczne drukować z czarnego filamentu, ale sprawdzić jego nieprzezroczystość dla 940 nm.** Część czarnych tworzyw przepuszcza podczerwień. Test na samym stanowisku O5: próbka 1,2 mm wydruku w szczelinie zamiast `shutter_ref`. Jeśli sygnał nie spada do poziomu przesłony, okleić przegrody i okno taśmą aluminiową. **[HIPOTEZA do sprawdzenia]**
-- Elementy na jedno stanowisko: 4 × M3 × 12 (zaciski), 2 × M2 × 12 z nakrętkami (krańcówka), 4 wkręty do drewna Ø3,5–4, deska ≥ 230 × 180 mm, kołki z filamentu.
+- Elementy na jedno stanowisko: 4 × M3 × 12 (zaciski), 2 × M2 × 12 z nakrętkami (krańcówka), 4 wkręty do drewna Ø3,5–4, deska **≥ 245 × 180 mm** i osobna lewa podpora (pełny przesuw uchwytów; za `0007.codex.md` — 230 mm wystarcza tylko przy nominalnym położeniu), kołki z filamentu. Prześwit `o5_gap = 12` daje zerowy luz przy języku 12 mm — traktować jako próbę graniczną, start od 14 mm.
 - Lista części do druku:
   - listwy wysokości 20 mm: `spine_rail`, `base_rail`, `edge_rail` (po 1);
   - listwy dystansowe: `spacer_rail` × 4, `edge_spacer_rail` × 2;
